@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photo Gallery Clone</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #fafafa;
+            color: #202124;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 500;
+        }
+
+        .search-container {
+            flex: 1;
+            max-width: 400px;
+            margin: 0 32px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 16px;
+            border: 1px solid #dadce0;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            box-shadow: 0 1px 6px rgba(32,33,36,0.28);
+            border-color: #dadce0;
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .container {
+            display: flex;
+            height: calc(100vh - 64px);
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 256px;
+            background: #fff;
+            border-right: 1px solid #f0f0f0;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .sidebar-section {
+            padding: 8px 0;
+        }
+
+        .sidebar-title {
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #5f6368;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            user-select: none;
+        }
+
+        .sidebar-item:hover {
+            background: #f1f3f4;
+        }
+
+        .sidebar-item.active {
+            background: #f1f3f4;
+            color: #1f71e8;
+            font-weight: 500;
+        }
+
+        .sidebar-icon {
+            font-size: 20px;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .toolbar {
+            background: #fff;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 16px 24px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #1f71e8;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #1765cc;
+            box-shadow: 0 1px 3px rgba(31,113,232,0.3);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #202124;
+            border: 1px solid #dadce0;
+        }
+
+        .btn-secondary:hover {
+            background: #f8f9fa;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+        }
+
+        /* ===== FILE INPUT (Hidden) ===== */
+        #fileInput, #videoInput {
+            display: none;
+        }
+
+        /* ===== GALLERY GRID ===== */
+        .gallery-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .gallery-header {
+            margin-bottom: 24px;
+        }
+
+        .gallery-header h2 {
+            font-size: 24px;
+            font-weight: 400;
+            margin-bottom: 8px;
+        }
+
+        .gallery-header p {
+            color: #5f6368;
+            font-size: 14px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .gallery-item {
+            position: relative;
+            aspect-ratio: 1;
+            background: #f1f3f4;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            draggable: true;
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .gallery-item img,
+        .gallery-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #dadce0;
+        }
+
+        .item-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0);
+            display: flex;
+            align-items: flex-end;
+            opacity: 0;
+            transition: all 0.2s ease;
+        }
+
+        .gallery-item:hover .item-overlay {
+            opacity: 1;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .item-actions {
+            width: 100%;
+            display: flex;
+            gap: 8px;
+            padding: 8px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .icon-btn {
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            background: #fff;
+            transform: scale(1.1);
+        }
+
+        .icon-btn.favorited {
+            color: #ffc107;
+        }
+
+        .item-tags {
+            flex: 1;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: auto;
+        }
+
+        /* ===== MODAL ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            animation: fadeInModal 0.3s ease;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #fff;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow: auto;
+            animation: slideInUp 0.3s ease;
+            position: relative;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 1001;
+        }
+
+        .modal-close:hover {
+            background: rgba(0,0,0,0.7);
+        }
+
+        /* ===== LIGHTBOX ===== */
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 1001;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lightbox.active {
+            display: flex;
+        }
+
+        .lightbox-container {
+            position: relative;
+            max-width: 90vw;
+            max-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lightbox-media {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+        }
+
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .lightbox-close:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .lightbox-nav {
+            position: absolute;
+            width: 100%;
+            bottom: 20px;
+            left: 0;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .lightbox-nav button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .lightbox-nav button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* ===== FORM ELEMENTS ===== */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #202124;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #1f71e8;
+            box-shadow: 0 0 0 3px rgba(31,113,232,0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .tags-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            background: #fff;
+        }
+
+        .tag {
+            background: #e8f0fe;
+            color: #1f71e8;
+            padding: 4px 8px;
+            border-radius: 16px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tag-remove {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: inherit;
+            font-size: 16px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid #f0f0f0;
+                display: flex;
+                overflow-x: auto;
+                padding: 0;
+            }
+
+            .sidebar-section {
+                display: flex;
+                padding: 0;
+            }
+
+            .sidebar-item {
+                padding: 12px;
+                white-space: nowrap;
+            }
+
+            .search-container {
+                max-width: none;
+                margin: 0 16px;
+            }
+
+            header {
+                flex-direction: column;
+                gap: 12px;
+                align-items: stretch;
+            }
+
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 8px;
+                padding: 16px;
+            }
+
+            .gallery-container {
+                padding: 16px;
+            }
+
+            .modal-content {
+                max-width: 95%;
+                max-height: 95%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            }
+
+            .toolbar {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            header {
+                padding: 12px 16px;
+            }
+
+            .header-title {
+                font-size: 20px;
+            }
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 16px;
+            color: #5f6368;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+        }
+
+        /* ===== DRAG & DROP ===== */
+        .gallery-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        .gallery-item.drag-over {
+            border: 2px dashed #1f71e8;
+            background: rgba(31,113,232,0.05);
+        }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #323232;
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            z-index: 2000;
+            animation: slideInRight 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ===== LOADING ===== */
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(31,113,232,0.3);
+            border-top-color: #1f71e8;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== HEADER ===== -->
+    <header>
+        <div class="header-title">📷 Photo Gallery</div>
+        <div class="search-container">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search photos, tags, albums...">
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTAINER ===== -->
+    <div class="container">
+        <!-- ===== SIDEBAR ===== -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">Library</div>
+                <div class="sidebar-item active" data-view="all">
+                    <span class="sidebar-icon">📸</span>
+                    <span>All Photos</span>
+                </div>
+                <div class="sidebar-item" data-view="favorites">
+                    <span class="sidebar-icon">⭐</span>
+                    <span>Favorites</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Albums</div>
+                <div id="albumsList"></div>
+            </div>
+        </aside>
+
+        <!-- ===== MAIN CONTENT ===== -->
+        <div class="main-content">
+            <div class="toolbar">
+                <button class="btn btn-primary" id="uploadPhotoBtn">
+                    <span>+ Upload Photo</span>
+                </button>
+                <button class="btn btn-secondary" id="uploadVideoBtn">
+                    <span>+ Upload Video</span>
+                </button>
+                <button class="btn btn-secondary" id="createAlbumBtn">
+                    <span>+ New Album</span>
+                </button>
+            </div>
+
+            <!-- ===== GALLERY ===== -->
+            <div class="gallery-container">
+                <div class="gallery-header">
+                    <h2 id="galleryTitle">All Photos</h2>
+                    <p id="galleryCount"></p>
+                </div>
+                <div class="gallery-grid" id="galleryGrid">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🖼️</div>
+                        <div class="empty-state-text">No photos yet. Start by uploading some!</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== HIDDEN FILE INPUTS ===== -->
+    <input type="file" id="fileInput" accept="image/*" multiple>
+    <input type="file" id="videoInput" accept="video/*" multiple>
+
+    <!-- ===== LIGHTBOX MODAL ===== -->
+    <div class="lightbox" id="lightbox">
+        <div class="lightbox-container">
+            <button class="lightbox-close" id="lightboxClose">&times;</button>
+            <div id="lightboxMedia"></div>
+            <div class="lightbox-nav">
+                <button id="lightboxPrev">❮</button>
+                <button id="lightboxNext">❯</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== DETAIL MODAL ===== -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content">
+            <button class="modal-close" id="detailModalClose">&times;</button>
+            <div style="padding: 32px; max-width: 500px;">
+                <div id="detailContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ALBUM MODAL ===== -->
+    <div class="modal" id="albumModal">
+        <div class="modal-content">
+            <button class="modal-close" id="albumModalClose">&times;</button>
+            <div style="padding: 32px; max-width: 500px;">
+                <h2 style="margin-bottom: 24px;" id="albumModalTitle">New Album</h2>
+                <div class="form-group">
+                    <label>Album Name</label>
+                    <input type="text" id="albumNameInput" placeholder="e.g., Summer 2024">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="albumDescInput" placeholder="Add a description..."></textarea>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                    <button class="btn btn-secondary" id="albumModalCancel">Cancel</button>
+                    <button class="btn btn-primary" id="albumModalSave">Create</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PHOTO DETAILS MODAL ===== -->
+    <div class="modal" id="photoDetailModal">
+        <div class="modal-content">
+            <button class="modal-close" id="photoDetailModalClose">&times;</button>
+            <div style="padding: 32px; max-width: 600px;">
+                <div style="margin-bottom: 24px; border-radius: 8px; overflow: hidden; background: #f1f3f4;">
+                    <img id="photoDetailImage" style="width: 100%; display: block;">
+                </div>
+                <div class="form-group">
+                    <label>Caption</label>
+                    <textarea id="photoCaptionInput" placeholder="Add a caption..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Tags</label>
+                    <div class="tags-input" id="photoTagsContainer"></div>
+                    <input type="text" id="photoTagInput" placeholder="Add tags (comma-separated)" style="margin-top: 8px;">
+                </div>
+                <div class="form-group">
+                    <label>Album</label>
+                    <select id="photoAlbumSelect"></select>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                    <button class="btn btn-secondary" id="photoDetailCancel">Close</button>
+                    <button class="btn btn-primary" id="photoDetailSave">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== APP STATE & STORAGE =====
+        class PhotoGalleryApp {
+            constructor() {
+                this.photos = [];
+                this.albums = [];
+                this.currentView = 'all';
+                this.currentAlbumId = null;
+                this.searchTerm = '';
+                this.currentLightboxIndex = 0;
+                this.editingPhotoId = null;
+                this.editingAlbumId = null;
+
+                this.loadFromStorage();
+                this.initEventListeners();
+                this.render();
+            }
+
+            // ===== STORAGE =====
+            saveToStorage() {
+                localStorage.setItem('photos', JSON.stringify(this.photos));
+                localStorage.setItem('albums', JSON.stringify(this.albums));
+            }
+
+            loadFromStorage() {
+                const storedPhotos = localStorage.getItem('photos');
+                const storedAlbums = localStorage.getItem('albums');
+                this.photos = storedPhotos ? JSON.parse(storedPhotos) : [];
+                this.albums = storedAlbums ? JSON.parse(storedAlbums) : [];
+            }
+
+            // ===== EVENT LISTENERS =====
+            initEventListeners() {
+                // Upload buttons
+                document.getElementById('uploadPhotoBtn').addEventListener('click', () => {
+                    document.getElementById('fileInput').click();
+                });
+                document.getElementById('uploadVideoBtn').addEventListener('click', () => {
+                    document.getElementById('videoInput').click();
+                });
+
+                // File inputs
+                document.getElementById('fileInput').addEventListener('change', (e) => this.handlePhotoUpload(e));
+                document.getElementById('videoInput').addEventListener('change', (e) => this.handleVideoUpload(e));
+
+                // Album button
+                document.getElementById('createAlbumBtn').addEventListener('click', () => this.openAlbumModal());
+
+                // Sidebar navigation
+                document.querySelectorAll('[data-view]').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        this.currentView = e.currentTarget.dataset.view;
+                        this.currentAlbumId = null;
+                        this.searchTerm = '';
+                        document.getElementById('searchInput').value = '';
+                        this.updateSidebarActive();
+                        this.render();
+                    });
+                });
+
+                // Search
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.searchTerm = e.target.value.toLowerCase();
+                    this.currentView = 'search';
+                    this.currentAlbumId = null;
+                    this.updateSidebarActive();
+                    this.render();
+                });
+
+                // Lightbox
+                document.getElementById('lightboxClose').addEventListener('click', () => this.closeLightbox());
+                document.getElementById('lightboxPrev').addEventListener('click', () => this.prevLightbox());
+                document.getElementById('lightboxNext').addEventListener('click', () => this.nextLightbox());
+                document.getElementById('lightbox').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('lightbox')) this.closeLightbox();
+                });
+
+                // Detail modal
+                document.getElementById('detailModalClose').addEventListener('click', () => this.closeDetailModal());
+                document.getElementById('detailModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('detailModal')) this.closeDetailModal();
+                });
+
+                // Album modal
+                document.getElementById('albumModalClose').addEventListener('click', () => this.closeAlbumModal());
+                document.getElementById('albumModalCancel').addEventListener('click', () => this.closeAlbumModal());
+                document.getElementById('albumModalSave').addEventListener('click', () => this.saveAlbum());
+                document.getElementById('albumModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('albumModal')) this.closeAlbumModal();
+                });
+
+                // Photo detail modal
+                document.getElementById('photoDetailModalClose').addEventListener('click', () => this.closePhotoDetailModal());
+                document.getElementById('photoDetailCancel').addEventListener('click', () => this.closePhotoDetailModal());
+                document.getElementById('photoDetailSave').addEventListener('click', () => this.savePhotoDetails());
+                document.getElementById('photoDetailModal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('photoDetailModal')) this.closePhotoDetailModal();
+                });
+
+                // Photo tags
+                document.getElementById('photoTagInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ',') {
+                        e.preventDefault();
+                        this.addPhotoTag();
+                    }
+                });
+
+                // Keyboard navigation
+                document.addEventListener('keydown', (e) => {
+                    if (document.getElementById('lightbox').classList.contains('active')) {
+                        if (e.key === 'ArrowLeft') this.prevLightbox();
+                        if (e.key === 'ArrowRight') this.nextLightbox();
+                        if (e.key === 'Escape') this.closeLightbox();
+                    }
+                });
+            }
+
+            // ===== FILE HANDLING =====
+            handlePhotoUpload(e) {
+                const files = Array.from(e.target.files);
+                files.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        this.photos.push({
+                            id: Date.now() + Math.random(),
+                            type: 'photo',
+                            src: event.target.result,
+                            caption: '',
+                            tags: [],
+                            favorite: false,
+                            albumId: null,
+                            createdAt: new Date().toISOString()
+                        });
+                        this.saveToStorage();
+                        this.render();
+                    };
+                    reader.readAsDataURL(file);
+                });
+                e.target.value = '';
+                this.showToast('Photos uploaded successfully!');
+            }
+
+            handleVideoUpload(e) {
+                const files = Array.from(e.target.files);
+                files.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        this.photos.push({
+                            id: Date.now() + Math.random(),
+                            type: 'video',
+                            src: event.target.result,
+                            caption: '',
+                            tags: [],
+                            favorite: false,
+                            albumId: null,
+                            createdAt: new Date().toISOString()
+                        });
+                        this.saveToStorage();
+                        this.render();
+                    };
+                    reader.readAsDataURL(file);
+                });
+                e.target.value = '';
+                this.showToast('Videos uploaded successfully!');
+            }
+
+            // ===== FILTERING =====
+            getFilteredPhotos() {
+                let filtered = [...this.photos];
+
+                // View filter
+                if (this.currentView === 'favorites') {
+                    filtered = filtered.filter(p => p.favorite);
+                } else if (this.currentView === 'album' && this.currentAlbumId) {
+                    filtered = filtered.filter(p => p.albumId === this.currentAlbumId);
+                } else if (this.currentView === 'search' && this.searchTerm) {
+                    filtered = filtered.filter(p => {
+                        const matchCaption = p.caption.toLowerCase().includes(this.searchTerm);
+                        const matchTags = p.tags.some(t => t.toLowerCase().includes(this.searchTerm));
+                        const matchAlbum = this.albums.some(a => 
+                            a.id === p.albumId && a.name.toLowerCase().includes(this.searchTerm)
+                        );
+                        return matchCaption || matchTags || matchAlbum;
+                    });
+                }
+
+                return filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            }
+
+            // ===== RENDERING =====
+            render() {
+                this.renderGallery();
+                this.renderAlbumsList();
+                this.updateGalleryHeader();
+            }
+
+            renderGallery() {
+                const gallery = document.getElementById('galleryGrid');
+                const photos = this.getFilteredPhotos();
+
+                if (photos.length === 0) {
+                    gallery.innerHTML = `
+                        <div class="empty-state" style="grid-column: 1 / -1;">
+                            <div class="empty-state-icon">🖼️</div>
+                            <div class="empty-state-text">
+                                ${this.searchTerm ? 'No matching photos found' : 'No photos in this view'}
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                gallery.innerHTML = photos.map((photo, index) => `
+                    <div class="gallery-item" 
+                         data-id="${photo.id}" 
+                         data-index="${index}"
+                         draggable="true">
+                        ${photo.type === 'video' ? 
+                            `<video src="${photo.src}"></video>` : 
+                            `<img src="${photo.src}" alt="Photo">`
+                        }
+                        <div class="item-overlay">
+                            <div class="item-actions">
+                                ${photo.tags.length > 0 ? `<div class="item-tags">${photo.tags[0]}${photo.tags.length > 1 ? ` +${photo.tags.length - 1}` : ''}</div>` : ''}
+                                <button class="icon-btn favorited-btn ${photo.favorite ? 'favorited' : ''}" 
+                                        data-id="${photo.id}" 
+                                        title="Favorite">⭐</button>
+                                <button class="icon-btn delete-btn" 
+                                        data-id="${photo.id}" 
+                                        title="Delete">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Event listeners for gallery items
+                gallery.querySelectorAll('.gallery-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        if (!e.target.closest('.icon-btn')) {
+                            const photoId = item.dataset.id;
+                            const photo = this.photos.find(p => p.id == photoId);
+                            this.currentLightboxIndex = photos.indexOf(photo);
+                            this.openLightbox(photo, photos);
+                        }
+                    });
+
+                    item.addEventListener('dblclick', (e) => {
+                        if (!e.target.closest('.icon-btn')) {
+                            const photoId = item.dataset.id;
+                            this.openPhotoDetailModal(photoId);
+                        }
+                    });
+
+                    // Drag and drop
+                    item.addEventListener('dragstart', (e) => {
+                        item.classList.add('dragging');
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('photoId', item.dataset.id);
+                    });
+
+                    item.addEventListener('dragend', () => {
+                        item.classList.remove('dragging');
+                        gallery.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+                    });
+
+                    item.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        item.classList.add('drag-over');
+                    });
+
+                    item.addEventListener('dragleave', () => {
+                        item.classList.remove('drag-over');
+                    });
+
+                    item.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        const draggedId = e.dataTransfer.getData('photoId');
+                        const targetId = item.dataset.id;
+                        if (draggedId !== targetId) {
+                            this.movePhotoBefore(draggedId, targetId);
+                        }
+                        item.classList.remove('drag-over');
+                    });
+                });
+
+                // Delete button listeners
+                gallery.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const photoId = btn.dataset.id;
+                        this.deletePhoto(photoId);
+                    });
+                });
+
+                // Favorite button listeners
+                gallery.querySelectorAll('.favorited-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const photoId = btn.dataset.id;
+                        this.toggleFavorite(photoId);
+                    });
+                });
+            }
+
+            renderAlbumsList() {
+                const albumsList = document.getElementById('albumsList');
+                albumsList.innerHTML = this.albums.map(album => `
+                    <div class="sidebar-item ${this.currentAlbumId === album.id ? 'active' : ''}" 
+                         data-album-id="${album.id}">
+                        <span class="sidebar-icon">📁</span>
+                        <span>${album.name}</span>
+                        <button class="delete-album-btn" data-album-id="${album.id}" 
+                                style="background: none; border: none; color: #dd3b20; cursor: pointer; margin-left: auto; font-size: 16px;">✕</button>
+                    </div>
+                `).join('');
+
+                albumsList.querySelectorAll('.sidebar-item').forEach(item => {
+                    const albumId = item.dataset.albumId;
+                    item.addEventListener('click', (e) => {
+                        if (!e.target.closest('.delete-album-btn')) {
+                            this.currentView = 'album';
+                            this.currentAlbumId = albumId;
+                            this.searchTerm = '';
+                            document.getElementById('searchInput').value = '';
+                            this.updateSidebarActive();
+                            this.render();
+                        }
+                    });
+                });
+
+                albumsList.querySelectorAll('.delete-album-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const albumId = btn.dataset.albumId;
+                        this.deleteAlbum(albumId);
+                    });
+                });
+            }
+
+            updateGalleryHeader() {
+                const title = document.getElementById('galleryTitle');
+                const count = document.getElementById('galleryCount');
+                const photos = this.getFilteredPhotos();
+
+                if (this.currentView === 'favorites') {
+                    title.textContent = '⭐ Favorites';
+                } else if (this.currentView === 'album' && this.currentAlbumId) {
+                    const album = this.albums.find(a => a.id === this.currentAlbumId);
+                    title.textContent = `📁 ${album?.name || 'Album'}`;
+                } else if (this.currentView === 'search') {
+                    title.textContent = `Search results for "${this.searchTerm}"`;
+                } else {
+                    title.textContent = 'All Photos';
+                }
+
+                count.textContent = `${photos.length} item${photos.length !== 1 ? 's' : ''}`;
+            }
+
+            updateSidebarActive() {
+                document.querySelectorAll('[data-view]').forEach(item => {
+                    item.classList.toggle('active', item.dataset.view === this.currentView);
+                });
+            }
+
+            // ===== PHOTO OPERATIONS =====
+            toggleFavorite(photoId) {
+                const photo = this.photos.find(p => p.id == photoId);
+                if (photo) {
+                    photo.favorite = !photo.favorite;
+                    this.saveToStorage();
+                    this.render();
+                }
+            }
+
+            deletePhoto(photoId) {
+                this.photos = this.photos.filter(p => p.id != photoId);
+                this.saveToStorage();
+                this.render();
+                this.showToast('Photo deleted');
+            }
+
+            movePhotoBefore(draggedId, targetId) {
+                const draggedIndex = this.photos.findIndex(p => p.id == draggedId);
+                const targetIndex = this.photos.findIndex(p => p.id == targetId);
+
+                if (draggedIndex !== -1 && targetIndex !== -1) {
+                    const [moved] = this.photos.splice(draggedIndex, 1);
+                    this.photos.splice(targetIndex, 0, moved);
+                    this.saveToStorage();
+                    this.render();
+                }
+            }
+
+            // ===== ALBUM OPERATIONS =====
+            openAlbumModal(albumId = null) {
+                this.editingAlbumId = albumId;
+                const modal = document.getElementById('albumModal');
+                const title = document.getElementById('albumModalTitle');
+                const nameInput = document.getElementById('albumNameInput');
+                const descInput = document.getElementById('albumDescInput');
+
+                if (albumId) {
+                    const album = this.albums.find(a => a.id === albumId);
+                    title.textContent = 'Edit Album';
+                    nameInput.value = album?.name || '';
+                    descInput.value = album?.description || '';
+                } else {
+                    title.textContent = 'New Album';
+                    nameInput.value = '';
+                    descInput.value = '';
+                }
+
+                modal.classList.add('active');
+                nameInput.focus();
+            }
+
+            closeAlbumModal() {
+                document.getElementById('albumModal').classList.remove('active');
+                this.editingAlbumId = null;
+            }
+
+            saveAlbum() {
+                const name = document.getElementById('albumNameInput').value.trim();
+                const description = document.getElementById('albumDescInput').value.trim();
+
+                if (!name) {
+                    this.showToast('Please enter an album name');
+                    return;
+                }
+
+                if (this.editingAlbumId) {
+                    const album = this.albums.find(a => a.id === this.editingAlbumId);
+                    if (album) {
+                        album.name = name;
+                        album.description = description;
+                    }
+                } else {
+                    this.albums.push({
+                        id: Date.now(),
+                        name,
+                        description,
+                        createdAt: new Date().toISOString()
+                    });
+                }
+
+                this.saveToStorage();
+                this.closeAlbumModal();
+                this.render();
+                this.showToast('Album saved!');
+            }
+
+            deleteAlbum(albumId) {
+                if (confirm('Delete this album? Photos will not be deleted.')) {
+                    this.albums = this.albums.filter(a => a.id !== albumId);
+                    this.photos.forEach(p => {
+                        if (p.albumId === albumId) p.albumId = null;
+                    });
+                    this.saveToStorage();
+                    this.render();
+                    this.showToast('Album deleted');
+                }
+            }
+
+            // ===== PHOTO DETAILS =====
+            openPhotoDetailModal(photoId) {
+                this.editingPhotoId = photoId;
+                const photo = this.photos.find(p => p.id == photoId);
+                if (!photo) return;
+
+                const modal = document.getElementById('photoDetailModal');
+                document.getElementById('photoDetailImage').src = photo.src;
+                document.getElementById('photoCaptionInput').value = photo.caption || '';
+                document.getElementById('photoTagInput').value = '';
+
+                // Render tags
+                const tagsContainer = document.getElementById('photoTagsContainer');
+                tagsContainer.innerHTML = photo.tags.map(tag => `
+                    <span class="tag">
+                        ${tag}
+                        <button class="tag-remove" data-tag="${tag}">✕</button>
+                    </span>
+                `).join('');
+
+                tagsContainer.querySelectorAll('.tag-remove').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const tag = btn.dataset.tag;
+                        photo.tags = photo.tags.filter(t => t !== tag);
+                        this.openPhotoDetailModal(photoId); // Refresh modal
+                    });
+                });
+
+                // Album select
+                const albumSelect = document.getElementById('photoAlbumSelect');
+                albumSelect.innerHTML = `
+                    <option value="">No Album</option>
+                    ${this.albums.map(a => `<option value="${a.id}" ${a.id === photo.albumId ? 'selected' : ''}>${a.name}</option>`).join('')}
+                `;
+
+                modal.classList.add('active');
+            }
+
+            closePhotoDetailModal() {
+                document.getElementById('photoDetailModal').classList.remove('active');
+                this.editingPhotoId = null;
+            }
+
+            addPhotoTag() {
+                const input = document.getElementById('photoTagInput');
+                const tags = input.value.split(',').map(t => t.trim()).filter(t => t);
+
+                if (tags.length === 0) return;
+
+                const photo = this.photos.find(p => p.id == this.editingPhotoId);
+                if (photo) {
+                    photo.tags = [...new Set([...photo.tags, ...tags])];
+                    input.value = '';
+                    this.openPhotoDetailModal(this.editingPhotoId); // Refresh to show new tags
+                }
+            }
+
+            savePhotoDetails() {
+                const photo = this.photos.find(p => p.id == this.editingPhotoId);
+                if (!photo) return;
+
+                photo.caption = document.getElementById('photoCaptionInput').value;
+                photo.albumId = document.getElementById('photoAlbumSelect').value || null;
+
+                this.saveToStorage();
+                this.closePhotoDetailModal();
+                this.render();
+                this.showToast('Photo details saved!');
+            }
+
+            // ===== LIGHTBOX =====
+            openLightbox(photo, photos) {
+                const lightbox = document.getElementById('lightbox');
+                const media = document.getElementById('lightboxMedia');
+
+                if (photo.type === 'video') {
+                    media.innerHTML = `<video class="lightbox-media" controls><source src="${photo.src}" type="video/mp4"></video>`;
+                } else {
+                    media.innerHTML = `<img class="lightbox-media" src="${photo.src}" alt="Photo">`;
+                }
+
+                lightbox.classList.add('active');
+            }
+
+            closeLightbox() {
+                document.getElementById('lightbox').classList.remove('active');
+            }
+
+            prevLightbox() {
+                const photos = this.getFilteredPhotos();
+                this.currentLightboxIndex = (this.currentLightboxIndex - 1 + photos.length) % photos.length;
+                this.openLightbox(photos[this.currentLightboxIndex], photos);
+            }
+
+            nextLightbox() {
+                const photos = this.getFilteredPhotos();
+                this.currentLightboxIndex = (this.currentLightboxIndex + 1) % photos.length;
+                this.openLightbox(photos[this.currentLightboxIndex], photos);
+            }
+
+            // ===== UTILITY =====
+            showToast(message) {
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                toast.textContent = message;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            }
+        }
+
+        // Initialize app
+        const app = new PhotoGalleryApp();
+    </script>
+</body>
+</html>
